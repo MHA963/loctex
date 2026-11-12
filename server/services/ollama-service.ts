@@ -110,33 +110,36 @@ export class OllamaQwenService {
   }
 
   /**
-   * Apply a Search/Replace patch onto a LaTeX source string without rewriting the whole document.
-   * Supports exact substring matching and whitespace-normalized line matching.
+   * Apply an atomic Search/Replace patch onto a LaTeX source string without rewriting the whole document.
+   * Rejects unanchored / empty search patterns to prevent accidental document prepending or overwriting.
    */
   public static applySearchReplacePatch(
     fileContent: string,
     patch: { search: string; replace: string }
   ): { applied: boolean; patchedContent: string } {
-    if (!patch.search) {
+    const rawSearch = patch.search ?? '';
+    const trimmedSearch = rawSearch.trim();
+
+    // Invariant: Search pattern must be explicitly anchored and non-empty.
+    // Prohibit prepending or uncontrolled overwriting.
+    if (!trimmedSearch) {
       return {
-        applied: true,
-        patchedContent: patch.replace
-          ? `${patch.replace}\n${fileContent}`
-          : fileContent,
+        applied: false,
+        patchedContent: fileContent,
       };
     }
 
     // 1. Direct exact substring match
-    if (fileContent.includes(patch.search)) {
+    if (fileContent.includes(rawSearch)) {
       return {
         applied: true,
-        patchedContent: fileContent.replace(patch.search, patch.replace),
+        patchedContent: fileContent.replace(rawSearch, patch.replace),
       };
     }
 
     // 2. Normalized CRLF/LF match
     const normContent = fileContent.replace(/\r\n/g, '\n');
-    const normSearch = patch.search.replace(/\r\n/g, '\n').trim();
+    const normSearch = rawSearch.replace(/\r\n/g, '\n').trim();
     if (normSearch && normContent.includes(normSearch)) {
       return {
         applied: true,
