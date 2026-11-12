@@ -6,6 +6,24 @@ interface SuggestionResult {
 }
 
 export class LaTeXErrorParser {
+  public static isSystemPackageFile(filePath: string): boolean {
+    if (!filePath) return false;
+    const clean = filePath.replace(/\\/g, '/').toLowerCase();
+    // Packages, libraries, and TeX distribution internals
+    return (
+      clean.endsWith('.sty') ||
+      clean.endsWith('.cls') ||
+      clean.endsWith('.def') ||
+      clean.endsWith('.clo') ||
+      clean.endsWith('.code.tex') ||
+      clean.includes('/texmf') ||
+      clean.includes('\\texmf') ||
+      clean.includes('/share/texlive') ||
+      clean.includes('/miktex/') ||
+      clean.includes('tikzlibrary')
+    );
+  }
+
   public static resolveSuggestion(
     message: string,
     excerpt = '',
@@ -217,6 +235,7 @@ export class LaTeXErrorParser {
         }
 
         const { suggestion, quickFix } = this.resolveSuggestion(message, excerpt, currentFile);
+        const isPkg = this.isSystemPackageFile(currentFile);
 
         diagnostics.push({
           id: `err-${diagnostics.length + 1}`,
@@ -227,6 +246,7 @@ export class LaTeXErrorParser {
           excerpt: excerpt || undefined,
           suggestion,
           quickFix,
+          isProjectFile: !isPkg,
         });
 
         i = j;
@@ -239,6 +259,7 @@ export class LaTeXErrorParser {
         const warnMessage = warnMatch[1].trim();
         const lineNum = parseInt(warnMatch[2], 10);
         const { suggestion, quickFix } = this.resolveSuggestion(warnMessage, '', currentFile);
+        const isPkg = this.isSystemPackageFile(currentFile);
 
         diagnostics.push({
           id: `warn-${diagnostics.length + 1}`,
@@ -248,6 +269,7 @@ export class LaTeXErrorParser {
           severity: 'warning',
           suggestion,
           quickFix,
+          isProjectFile: !isPkg,
         });
       }
 
@@ -257,6 +279,7 @@ export class LaTeXErrorParser {
         const overfullMsg = overfullMatch[1].trim();
         const lineNum = parseInt(overfullMatch[2], 10);
         const { suggestion, quickFix } = this.resolveSuggestion(overfullMsg, '', currentFile);
+        const isPkg = this.isSystemPackageFile(currentFile);
 
         diagnostics.push({
           id: `warn-${diagnostics.length + 1}`,
@@ -266,6 +289,7 @@ export class LaTeXErrorParser {
           severity: 'warning',
           suggestion,
           quickFix,
+          isProjectFile: !isPkg,
         });
       }
 

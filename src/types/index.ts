@@ -52,6 +52,7 @@ export interface DiagnosticError {
   excerpt?: string;
   suggestion?: string;
   quickFix?: DiagnosticQuickFix;
+  isProjectFile?: boolean;
 }
 
 export interface VersionSnapshot {
