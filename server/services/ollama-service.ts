@@ -110,6 +110,22 @@ export class OllamaQwenService {
   }
 
   /**
+   * Validate document structure and invariants.
+   * Prevents destructive mutations such as injecting duplicate \documentclass commands into existing documents.
+   */
+  public static validatePreambleInvariants(originalContent: string, candidatePatchedContent: string): boolean {
+    if (!candidatePatchedContent) return false;
+    // Count occurrences of \documentclass
+    const origCount = (originalContent.match(/\\documentclass(?:\[[^\]]*\])?\{[^}]+\}/g) || []).length;
+    const newCount = (candidatePatchedContent.match(/\\documentclass(?:\[[^\]]*\])?\{[^}]+\}/g) || []).length;
+    // If the original already had \documentclass, never allow a patch to inject a second one
+    if (origCount >= 1 && newCount > origCount) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
    * Apply an atomic Search/Replace patch onto a LaTeX source string without rewriting the whole document.
    * Rejects unanchored / empty search patterns to prevent accidental document prepending or overwriting.
    */
@@ -129,36 +145,43 @@ export class OllamaQwenService {
       };
     }
 
+    let candidateContent: string | null = null;
+
     // 1. Direct exact substring match
     if (fileContent.includes(rawSearch)) {
-      return {
-        applied: true,
-        patchedContent: fileContent.replace(rawSearch, patch.replace),
-      };
+      candidateContent = fileContent.replace(rawSearch, patch.replace);
+    } else {
+      // 2. Normalized CRLF/LF match
+      const normContent = fileContent.replace(/\r\n/g, '\n');
+      const normSearch = rawSearch.replace(/\r\n/g, '\n').trim();
+      if (normSearch && normContent.includes(normSearch)) {
+        candidateContent = normContent.replace(normSearch, patch.replace.replace(/\r\n/g, '\n'));
+      } else {
+        // 3. Line-by-line trimmed match for single-line targets
+        const lines = normContent.split('\n');
+        if (!normSearch.includes('\n')) {
+          const idx = lines.findIndex((line) => line.trim() === normSearch);
+          if (idx !== -1) {
+            const leadingIndent = lines[idx].match(/^\s*/)?.[0] || '';
+            lines[idx] = `${leadingIndent}${patch.replace.trim()}`;
+            candidateContent = lines.join('\n');
+          }
+        }
+      }
     }
 
-    // 2. Normalized CRLF/LF match
-    const normContent = fileContent.replace(/\r\n/g, '\n');
-    const normSearch = rawSearch.replace(/\r\n/g, '\n').trim();
-    if (normSearch && normContent.includes(normSearch)) {
-      return {
-        applied: true,
-        patchedContent: normContent.replace(normSearch, patch.replace.replace(/\r\n/g, '\n')),
-      };
-    }
-
-    // 3. Line-by-line trimmed match for single-line targets
-    const lines = normContent.split('\n');
-    if (!normSearch.includes('\n')) {
-      const idx = lines.findIndex((line) => line.trim() === normSearch);
-      if (idx !== -1) {
-        const leadingIndent = lines[idx].match(/^\s*/)?.[0] || '';
-        lines[idx] = `${leadingIndent}${patch.replace.trim()}`;
+    if (candidateContent !== null) {
+      // Preamble Invariant Guard: Block patches that inject duplicate \documentclass
+      if (!this.validatePreambleInvariants(fileContent, candidateContent)) {
         return {
-          applied: true,
-          patchedContent: lines.join('\n'),
+          applied: false,
+          patchedContent: fileContent,
         };
       }
+      return {
+        applied: true,
+        patchedContent: candidateContent,
+      };
     }
 
     return {
