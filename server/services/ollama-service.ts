@@ -257,6 +257,29 @@ export class OllamaQwenService {
   public async fixDiagnostic(req: AIDiagnosticFixRequest): Promise<AIFastEditResponse> {
     const startTime = Date.now();
     const modelToUse = req.model || this.activeModel;
+
+    // Provenance Check: If the diagnostic belongs to an external library/package (e.g. tikzlibrarypositioning.code.tex)
+    // rather than the user's project file, do NOT slice lines from the user's document.
+    const isExternalPackage =
+      LaTeXErrorParser.isSystemPackageFile(req.diagnostic.file) ||
+      (req.diagnostic.file && !req.diagnostic.file.endsWith('.tex') && !req.diagnostic.file.endsWith('.bib')) ||
+      (req.diagnostic.file && req.diagnostic.file.includes('.code.tex'));
+
+    if (isExternalPackage) {
+      // Return targeted package conflict advice without blindly mutating the project code
+      const explanation = `Diagnostic originated in external package '${req.diagnostic.file}' (Line ${req.diagnostic.line}): "${req.diagnostic.message}". Check your package imports (e.g. conflicting \\usepackage or redundant preambles) in your main document.`;
+      return {
+        success: false,
+        explanation,
+        search: '',
+        replace: '',
+        patchedContent: req.fileContent,
+        modelUsed: modelToUse,
+        latencyMs: Date.now() - startTime,
+        usedFallback: true,
+      };
+    }
+
     const lines = req.fileContent.replace(/\r\n/g, '\n').split('\n');
     const targetIdx = Math.max(0, Math.min(lines.length - 1, req.diagnostic.line - 1));
     const targetLine = lines[targetIdx] || '';
