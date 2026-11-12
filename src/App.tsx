@@ -80,6 +80,7 @@ export default function App() {
   // Split-Pane Resizable Width (Percentage of main editor width)
   const [editorWidthPercent, setEditorWidthPercent] = useState<number>(50);
   const isDraggingSplit = useRef(false);
+  const splitWorkspaceRef = useRef<HTMLDivElement>(null);
 
   // Projects & Files State
   const [projects, setProjects] = useState<Project[]>([]);
@@ -437,10 +438,19 @@ export default function App() {
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isDraggingSplit.current) return;
-      const totalWidth = window.innerWidth - 240; // minus sidebar width (240px)
+      if (splitWorkspaceRef.current) {
+        const rect = splitWorkspaceRef.current.getBoundingClientRect();
+        if (rect.width > 0) {
+          const offset = e.clientX - rect.left;
+          const newPercent = Math.max(15, Math.min(85, (offset / rect.width) * 100));
+          setEditorWidthPercent(newPercent);
+          return;
+        }
+      }
+      const totalWidth = window.innerWidth - 240; // fallback calculation
       if (totalWidth > 0) {
         const offset = e.clientX - 240;
-        const newPercent = Math.max(20, Math.min(80, (offset / totalWidth) * 100));
+        const newPercent = Math.max(15, Math.min(85, (offset / totalWidth) * 100));
         setEditorWidthPercent(newPercent);
       }
     };
@@ -719,7 +729,7 @@ export default function App() {
           />
 
           {/* Main Studio Workspace: Split between Editor and PDF within available space */}
-          <div className="flex-1 h-full flex overflow-hidden min-w-0">
+          <div ref={splitWorkspaceRef} className="flex-1 h-full flex overflow-hidden min-w-0">
             {/* Center LaTeX Code Editor or Asset Preview Pane (Adjustable Width) */}
             <div style={{ width: `${editorWidthPercent}%` }} className="h-full flex flex-col flex-shrink-0 min-w-0">
               {activeProject && isPreviewableAsset(activeFile) && !svgCodeMode ? (
