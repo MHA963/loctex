@@ -357,6 +357,7 @@ export const EditorPane = forwardRef<EditorPaneRef, EditorPaneProps>(
       const startState = EditorState.create({
         doc: content,
         extensions: [
+          EditorView.lineWrapping,
           lineNumbers(),
           highlightActiveLineGutter(),
           highlightSpecialChars(),
