@@ -196,8 +196,11 @@ export const HeaderPill: React.FC<HeaderPillProps> = ({
         )}
       </div>
 
-      {/* Floating Center Pill (Flexibly fits smaller windows without overflowing) */}
-      <div className="flex items-center justify-center min-w-0 mx-1 flex-shrink relative" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+      {/* Floating Center Pill anchored to the absolute middle */}
+      <div 
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center min-w-0 max-w-[calc(100%-320px)] z-40 pointer-events-auto" 
+        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+      >
         <div className="flex items-center bg-[var(--bg-surface)]/95 backdrop-blur-md px-2 sm:px-3 py-1 rounded-full border border-[var(--border-color)] shadow-2xl text-[11px] text-[var(--text-secondary)] gap-1.5 sm:gap-2.5 max-w-full">
           {/* Compile Status & Trigger */}
           <div className="flex items-center gap-1.5 font-mono text-[10px]">
