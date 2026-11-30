@@ -17,13 +17,12 @@
     "editor",
     "offline-first",
     "synctex",
-    "electron",
+    "docker",
     "fastify",
     "qwen",
     "ai-copilot"
   ],
   "type": "module",
-  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build:client": "tsc && vite build",
@@ -33,9 +32,6 @@
     "server": "tsx server/index.ts",
     "start": "tsx server/index.ts",
     "test": "vitest run",
-    "electron:dev": "npm run build && electron .",
-    "electron:pack": "npm run build && electron-builder --dir",
-    "dist:win": "npm run build && electron-builder --win",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f"
@@ -77,8 +73,6 @@
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
-    "vitest": "^3.0.7",
-    "electron": "^34.2.0",
-    "electron-builder": "^25.1.8"
+    "vitest": "^3.0.7"
   }
 }
