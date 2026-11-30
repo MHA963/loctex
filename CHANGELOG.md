@@ -5,6 +5,18 @@ All notable changes to the LocTex project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-11-30
+
+### Changed
+- **Docker & Web-First `main` Branch**: Moved the Electron desktop shell, `electron-builder` packaging config, and desktop icon assets to the dedicated `feat/electron-desktop` branch to keep `main` focused on the Docker Compose and web deployment.
+- **Documentation**: Updated `README.md` with Docker-first quick start instructions, accurate dual-process local dev commands (`npm run server` + `npm run dev`), and branch overview.
+- **Database Isolation Tests**: Migrated the `LOCTEX_DATA_DIR` SQLite isolation test into `tests/db.test.ts`.
+
+### Removed
+- **Electron Dependencies & Coupling**: Removed `electron`, `electron-builder`, `electron/*`, `electron-builder.json`, `scripts/generate-ico.cjs`, `resources/icon.ico`, `ElectronAPI` type declarations, and Electron window-control hooks from `DashboardHeader.tsx` and `HeaderPill.tsx` on `main`.
+
+---
+
 ## [1.1.0] - 2026-11-12
 
 ### Added
