@@ -52,7 +52,7 @@ services:
       - LOCTEX_DATA_DIR=/app/loctex_data
       - OLLAMA_ENDPOINT=http://ollama:11434
     volumes:
-      # Bind-mount workspace loctex_data so projects are shared 1:1 with desktop electron:dev
+      # Bind-mount workspace loctex_data for persistent local projects and SQLite storage
       - ./loctex_data:/app/loctex_data
     depends_on:
       - ollama

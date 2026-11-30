@@ -1,11 +1,10 @@
 # Dependencies
 node_modules/
 
-# Production & Desktop Distribution Builds
+# Production Builds
 dist/
 dist-server/
 dist-ssr/
-release/
 
 # User Data & Storage (Local TeX projects and SQLite state)
 loctex_data/
