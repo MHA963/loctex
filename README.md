@@ -86,43 +86,16 @@ LocTex is engineered with defense-in-depth principles:
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Option 1: Docker Compose (Recommended — Zero Manual Setup)
 
-1. **Node.js** (v18.0.0+ or v20.0.0+ recommended)
-2. **TeX Distribution**:
-   - **Windows**: [MiKTeX](https://miktex.org/) or [TeX Live](https://tug.org/texlive/) (ensure `pdflatex` is added to PATH)
-   - **Linux**: `sudo apt install texlive-full`
-   - **macOS**: [MacTeX](https://www.tug.org/mactex/)
-3. **Optional Local AI**: [Ollama](https://ollama.com/)
-   ```bash
-   ollama pull qwen2.5-coder:1.5b
-   ```
-
-### Quick Start (Web / Local Development)
+Docker Compose automatically builds LocTex with **Tectonic**, starts **Ollama**, and pulls **`qwen2.5-coder:1.5b`**:
 
 ```bash
 # 1. Clone repository
 git clone https://github.com/MHA963/loctex.git
 cd loctex
 
-# 2. Install dependencies
-npm install
-
-# 3. Start development server
-npm run dev
-```
-
-- **Frontend Client**: [http://localhost:5173](http://localhost:5173)
-- **Backend API Server**: [http://127.0.0.1:4173](http://127.0.0.1:4173)
-
----
-
-## 🐳 Docker Deployment
-
-You can run LocTex in an isolated containerized environment:
-
-```bash
-# Start LocTex container
+# 2. Start LocTex, Tectonic, and Ollama
 npm run docker:up
 
 # View logs
@@ -131,6 +104,45 @@ npm run docker:logs
 # Stop containers
 npm run docker:down
 ```
+
+Once running, open **[http://localhost:4173](http://localhost:4173)** in your browser. Your projects and SQLite database are persisted in `./loctex_data`.
+
+---
+
+### Option 2: Local Development (Without Docker)
+
+#### Prerequisites
+
+1. **Node.js** (v20.0.0+ recommended)
+2. **TeX Distribution** (on `PATH`):
+   - **Cross-platform**: [Tectonic](https://tectonic-typesetting.github.io/) (recommended)
+   - **Windows**: [MiKTeX](https://miktex.org/) or [TeX Live](https://tug.org/texlive/) (`pdflatex`)
+   - **Linux**: `sudo apt install texlive-full`
+   - **macOS**: [MacTeX](https://www.tug.org/mactex/)
+3. **Optional Local AI**: [Ollama](https://ollama.com/)
+   ```bash
+   ollama pull qwen2.5-coder:1.5b
+   ```
+
+#### Run Locally
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Start the Fastify backend API (http://127.0.0.1:4173)
+npm run server
+
+# 3. In a second terminal, start the Vite frontend (http://localhost:5173)
+npm run dev
+```
+
+---
+
+## 🌿 Branches
+
+- **`main`**: Production-ready Docker Compose and web studio.
+- **`feat/electron-desktop`**: Experimental Electron desktop wrapper and Windows NSIS/portable packaging (maintained separately from `main`).
 
 ---
 
