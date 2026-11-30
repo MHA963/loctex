@@ -178,18 +178,3 @@ export interface AIChatResponse {
   messageId?: string;
 }
 
-export interface ElectronAPI {
-  minimize: () => Promise<void>;
-  maximize: () => Promise<void>;
-  close: () => Promise<void>;
-  isMaximized: () => Promise<boolean>;
-  getDataDir: () => Promise<string>;
-  isElectron: boolean;
-}
-
-declare global {
-  interface Window {
-    electronAPI?: ElectronAPI;
-  }
-}
-

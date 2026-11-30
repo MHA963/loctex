@@ -12,8 +12,6 @@ import {
   Sparkles,
   BarChart2,
   X,
-  Minus,
-  Square,
 } from 'lucide-react';
 import { CompileStatus, FontFamily, ThemeName } from '../types/index.ts';
 import {
@@ -149,41 +147,10 @@ export const HeaderPill: React.FC<HeaderPillProps> = ({
     { name: 'sepia', label: 'Warm Sepia Paper', dotColor: '#92400e' },
   ];
 
-  const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.close);
-
   return (
-    <header 
-      className="h-10 bg-[var(--bg-secondary)] border-b border-[var(--border-color-subtle)] px-2.5 flex items-center justify-between select-none relative z-30 font-sans text-[var(--text-primary)] w-full"
-      style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-    >
-      {/* Window Controls & Qwen AI Shortcut */}
-      <div className="flex items-center gap-2 flex-shrink-0" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
-        {isElectron && (
-          <div className="flex items-center gap-1.5 pl-0.5 group/traffic">
-            <button
-              onClick={() => window.electronAPI?.close()}
-              className="w-3.5 h-3.5 rounded-full bg-[#ff5f56] hover:bg-[#e0443e] border border-[#e0443e] flex items-center justify-center shadow-sm cursor-pointer transition-all hover:scale-110 text-[#4c0000] opacity-85 hover:opacity-100"
-              title="Close Window (Alt+F4)"
-            >
-              <X className="w-2.5 h-2.5 stroke-[3]" />
-            </button>
-            <button
-              onClick={() => window.electronAPI?.minimize()}
-              className="w-3.5 h-3.5 rounded-full bg-[#ffbd2e] hover:bg-[#dea123] border border-[#dea123] flex items-center justify-center shadow-sm cursor-pointer transition-all hover:scale-110 text-[#593900] opacity-85 hover:opacity-100"
-              title="Minimize Window"
-            >
-              <Minus className="w-2.5 h-2.5 stroke-[3]" />
-            </button>
-            <button
-              onClick={() => window.electronAPI?.maximize()}
-              className="w-3.5 h-3.5 rounded-full bg-[#27c93f] hover:bg-[#1aab29] border border-[#1aab29] flex items-center justify-center shadow-sm cursor-pointer transition-all hover:scale-110 text-[#003d13] opacity-85 hover:opacity-100"
-              title="Maximize / Restore Window"
-            >
-              <Square className="w-2 h-2 stroke-[3]" />
-            </button>
-          </div>
-        )}
-
+    <header className="h-10 bg-[var(--bg-secondary)] border-b border-[var(--border-color-subtle)] px-2.5 flex items-center justify-between select-none relative z-30 font-sans text-[var(--text-primary)] w-full">
+      {/* Qwen AI Shortcut */}
+      <div className="flex items-center gap-2 flex-shrink-0">
         {onOpenQwenAssistant && (
           <button
             onClick={onOpenQwenAssistant}
@@ -197,10 +164,7 @@ export const HeaderPill: React.FC<HeaderPillProps> = ({
       </div>
 
       {/* Floating Center Pill anchored to the absolute middle */}
-      <div 
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center min-w-0 max-w-[calc(100%-320px)] z-40 pointer-events-auto" 
-        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      >
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center min-w-0 max-w-[calc(100%-320px)] z-40 pointer-events-auto">
         <div className="flex items-center bg-[var(--bg-surface)]/95 backdrop-blur-md px-2 sm:px-3 py-1 rounded-full border border-[var(--border-color)] shadow-2xl text-[11px] text-[var(--text-secondary)] gap-1.5 sm:gap-2.5 max-w-full">
           {/* Compile Status & Trigger */}
           <div className="flex items-center gap-1.5 font-mono text-[10px]">
@@ -495,7 +459,7 @@ export const HeaderPill: React.FC<HeaderPillProps> = ({
         </span>
 
         {/* Theme Switcher */}
-        <div className="relative" ref={themeMenuRef} style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+        <div className="relative" ref={themeMenuRef}>
           <button
             onClick={() => setThemeMenuOpen(!themeMenuOpen)}
             className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-[var(--bg-surface-hover)] border border-[var(--border-color-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shadow-xs"

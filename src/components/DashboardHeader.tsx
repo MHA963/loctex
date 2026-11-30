@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Minus, Square, Palette, ChevronDown, Folder } from 'lucide-react';
+import { Palette, ChevronDown, Folder } from 'lucide-react';
 import { ThemeName } from '../types/index.ts';
 
 interface DashboardHeaderProps {
@@ -35,44 +35,10 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     };
   }, [themeMenuOpen]);
 
-  const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.close);
-
   return (
-    <header
-      className="h-10 bg-[var(--bg-secondary)] border-b border-[var(--border-color-subtle)] px-2.5 flex items-center justify-between select-none relative z-30 font-sans text-[var(--text-primary)] w-full"
-      style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-    >
-      {/* Window Controls & App Identity */}
-      <div
-        className="flex items-center gap-3 flex-shrink-0"
-        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      >
-        {isElectron && (
-          <div className="flex items-center gap-1.5 pl-0.5 group/traffic">
-            <button
-              onClick={() => window.electronAPI?.close()}
-              className="w-3.5 h-3.5 rounded-full bg-[#ff5f56] hover:bg-[#e0443e] border border-[#e0443e] flex items-center justify-center shadow-sm cursor-pointer transition-all hover:scale-110 text-[#4c0000] opacity-85 hover:opacity-100"
-              title="Close Window (Alt+F4)"
-            >
-              <X className="w-2.5 h-2.5 stroke-[3]" />
-            </button>
-            <button
-              onClick={() => window.electronAPI?.minimize()}
-              className="w-3.5 h-3.5 rounded-full bg-[#ffbd2e] hover:bg-[#dea123] border border-[#dea123] flex items-center justify-center shadow-sm cursor-pointer transition-all hover:scale-110 text-[#593900] opacity-85 hover:opacity-100"
-              title="Minimize Window"
-            >
-              <Minus className="w-2.5 h-2.5 stroke-[3]" />
-            </button>
-            <button
-              onClick={() => window.electronAPI?.maximize()}
-              className="w-3.5 h-3.5 rounded-full bg-[#27c93f] hover:bg-[#1aab29] border border-[#1aab29] flex items-center justify-center shadow-sm cursor-pointer transition-all hover:scale-110 text-[#003d13] opacity-85 hover:opacity-100"
-              title="Maximize / Restore Window"
-            >
-              <Square className="w-2 h-2 stroke-[3]" />
-            </button>
-          </div>
-        )}
-
+    <header className="h-10 bg-[var(--bg-secondary)] border-b border-[var(--border-color-subtle)] px-2.5 flex items-center justify-between select-none relative z-30 font-sans text-[var(--text-primary)] w-full">
+      {/* App Identity */}
+      <div className="flex items-center gap-3 flex-shrink-0">
         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
           <Folder className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
           <span>LocTex</span>
@@ -82,14 +48,10 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </div>
       </div>
 
-      {/* Draggable center area (large empty hit target for easy window dragging when not fullscreen) */}
       <div className="flex-1 h-full mx-4" />
 
       {/* Theme Switcher */}
-      <div
-        className="flex items-center justify-end gap-2 flex-shrink-0"
-        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      >
+      <div className="flex items-center justify-end gap-2 flex-shrink-0">
         <div className="relative" ref={themeMenuRef}>
           <button
             onClick={() => setThemeMenuOpen(!themeMenuOpen)}
