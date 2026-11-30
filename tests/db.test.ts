@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
 import { LocTexDatabase } from '../server/db/database.ts';
 
 describe('LocTex SQLite Database Tests', () => {
@@ -64,5 +67,32 @@ describe('LocTex SQLite Database Tests', () => {
     expect(entry).toBeDefined();
     expect(entry?.title).toBe('Quantum Field Notes');
     expect(entry?.content_tex).toContain('path integrals');
+  });
+
+  it('should isolate SQLite database inside a custom data directory', async () => {
+    const testDataDir = path.join(os.tmpdir(), `loctex-db-test-${Date.now()}`);
+    fs.mkdirSync(testDataDir, { recursive: true });
+    const customDbPath = path.join(testDataDir, 'loctex.db');
+    const fileDb = new LocTexDatabase(customDbPath);
+
+    try {
+      await new Promise((r) => setTimeout(r, 100));
+      expect(fs.existsSync(customDbPath)).toBe(true);
+
+      await fileDb.createProject({
+        id: 'isolated-proj-01',
+        name: 'Isolated Research',
+        root_path: path.join(testDataDir, 'projects', 'isolated-proj-01'),
+        active_file: 'main.tex',
+        settings_json: JSON.stringify({ theme: 'dark-gold' }),
+      });
+
+      const project = await fileDb.getProject('isolated-proj-01');
+      expect(project).toBeDefined();
+      expect(project?.name).toBe('Isolated Research');
+    } finally {
+      await fileDb.close();
+      fs.rmSync(testDataDir, { recursive: true, force: true });
+    }
   });
 });
