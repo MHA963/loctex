@@ -118,6 +118,23 @@ export function clampTextItemToViewport(
   };
 }
 
+export function clampScrollTop(savedScrollTop: number, scrollHeight: number, clientHeight: number): number {
+  if (!Number.isFinite(savedScrollTop) || savedScrollTop <= 0) return 0;
+  if (!Number.isFinite(scrollHeight) || !Number.isFinite(clientHeight)) return 0;
+  const maxScroll = Math.max(0, scrollHeight - Math.max(0, clientHeight));
+  return Math.min(savedScrollTop, maxScroll);
+}
+
+export function shouldShowFullLoadingSpinner(
+  projectId: string | null,
+  prevProjectId: string | null,
+  hasLoadedDoc: boolean
+): boolean {
+  if (!projectId) return false;
+  if (prevProjectId !== projectId) return true;
+  return !hasLoadedDoc;
+}
+
 export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
   (
     { projectId, pdfVersion, zoom, onZoomChange, compileStatus, onCompile, texContent = '', onJumpToSource },
@@ -134,6 +151,9 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
     const [pageDimensions, setPageDimensions] = useState<{ width: number; height: number } | null>(null);
     const [renderedPageSizes, setRenderedPageSizes] = useState<Map<number, { width: number; height: number }>>(new Map());
     const [pageTextItems, setPageTextItems] = useState<Map<number, TextItemInfo[]>>(new Map());
+    const prevProjectIdRef = useRef<string | null>(null);
+    const pendingScrollTopRef = useRef<number | null>(null);
+    const hasLoadedDocRef = useRef<boolean>(false);
 
     // Expose calculateFitWidth and calculateFitPage to parent
     useImperativeHandle(ref, () => ({
@@ -169,14 +189,40 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
 
     // Fetch and load PDF document whenever projectId or pdfVersion changes
     useEffect(() => {
+      const isProjectSwitch = prevProjectIdRef.current !== projectId;
+      prevProjectIdRef.current = projectId;
+
       if (!projectId) {
+        hasLoadedDocRef.current = false;
+        pendingScrollTopRef.current = null;
         setIsLoading(false);
         setPdfDoc(null);
+        setNumPages(0);
+        setCurrentPage(1);
         return;
       }
 
+      const showSpinner = shouldShowFullLoadingSpinner(
+        projectId,
+        isProjectSwitch ? null : projectId,
+        hasLoadedDocRef.current
+      );
+
+      if (isProjectSwitch) {
+        hasLoadedDocRef.current = false;
+        pendingScrollTopRef.current = null;
+        setCurrentPage(1);
+        setPdfDoc(null);
+        setNumPages(0);
+      } else if (containerRef.current && hasLoadedDocRef.current) {
+        // Preserve scroll offset across same-project recompiles
+        pendingScrollTopRef.current = containerRef.current.scrollTop;
+      }
+
       let isMounted = true;
-      setIsLoading(true);
+      if (showSpinner) {
+        setIsLoading(true);
+      }
       setError(null);
 
       const pdfUrl = `/api/projects/${projectId}/pdf?v=${pdfVersion}`;
@@ -190,15 +236,21 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
       loadingTask.promise
         .then(async (doc) => {
           if (!isMounted) return;
+          hasLoadedDocRef.current = true;
           setPdfDoc(doc);
           setNumPages(doc.numPages);
+          setCurrentPage((prev) => Math.min(Math.max(1, prev), doc.numPages));
           setIsLoading(false);
 
           // Get dimensions of first page
           try {
             const firstPage = await doc.getPage(1);
             const vp = firstPage.getViewport({ scale: 1 });
-            setPageDimensions({ width: vp.width, height: vp.height });
+            setPageDimensions((prev) =>
+              prev && prev.width === vp.width && prev.height === vp.height
+                ? prev
+                : { width: vp.width, height: vp.height }
+            );
           } catch (e) {
             console.error('Failed to get page dimensions:', e);
           }
@@ -206,6 +258,8 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
         .catch((err) => {
           if (!isMounted || err?.message?.includes('Worker was terminated')) return;
           console.warn('PDF load warning:', err.message);
+          hasLoadedDocRef.current = false;
+          pendingScrollTopRef.current = null;
           setIsLoading(false);
           setError('PDF not yet compiled or unavailable.');
           setPdfDoc(null);
@@ -224,10 +278,12 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
     useEffect(() => {
       if (!pdfDoc || numPages === 0) return;
 
+      let isCancelled = false;
       const scale = zoom / 100;
       const dpr = window.devicePixelRatio || 1;
       const newTextItemsMap = new Map<number, TextItemInfo[]>();
       const newSizesMap = new Map<number, { width: number; height: number }>();
+      const pagePromises: Promise<void>[] = [];
 
       for (let pageNum = 1; pageNum <= numPages; pageNum++) {
         const canvas = canvasRefs.current.get(pageNum);
@@ -241,7 +297,8 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
           renderTasks.current.delete(pageNum);
         }
 
-        pdfDoc.getPage(pageNum).then(async (page) => {
+        const pagePromise = pdfDoc.getPage(pageNum).then(async (page) => {
+          if (isCancelled) return;
           const viewport = page.getViewport({ scale });
           const ctx = canvas.getContext('2d', { alpha: false });
           if (!ctx) return;
@@ -277,6 +334,7 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
           // Extract text content for click-to-code navigation, strictly clamped to page bounds
           try {
             const textContent = await page.getTextContent();
+            if (isCancelled) return;
             const items: TextItemInfo[] = [];
 
             for (const item of textContent.items as any[]) {
@@ -315,9 +373,30 @@ export const PdfCanvas = forwardRef<PdfCanvasRef, PdfCanvasProps>(
           if (err?.name === 'RenderingCancelledException' || err?.message?.includes('Worker was terminated')) return;
           console.warn(`Page ${pageNum} getPage error:`, err);
         });
+
+        pagePromises.push(pagePromise);
       }
 
+      Promise.all(pagePromises).then(() => {
+        if (isCancelled) return;
+        const savedScrollTop = pendingScrollTopRef.current;
+        if (savedScrollTop !== null && containerRef.current) {
+          pendingScrollTopRef.current = null;
+          requestAnimationFrame(() => {
+            const container = containerRef.current;
+            if (!container) return;
+            container.scrollTop = clampScrollTop(
+              savedScrollTop,
+              container.scrollHeight,
+              container.clientHeight
+            );
+            handleScroll();
+          });
+        }
+      });
+
       return () => {
+        isCancelled = true;
         renderTasks.current.forEach((task) => {
           try {
             task.cancel();
